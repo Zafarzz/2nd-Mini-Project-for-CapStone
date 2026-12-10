@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — Flexora{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Operations Dashboard</h1>
+    <p class="page-subtitle">Real-time PC club occupancy, active reservations, and revenue metrics queried directly from MySQL.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('clubs_pcs') }}" class="btn btn-secondary">Manage Clubs &amp; PCs</a>
+    <a href="{{ url_for('new_booking') }}" class="btn btn-primary">+ New Booking</a>
+  </div>
+</div>
+
+<!-- Live KPI Cards -->
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Clubs</div>
+    <div class="kpi-value">{{ stats.total_clubs }}</div>
+    <div class="kpi-meta">{{ stats.total_customers }} registered players</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Available PCs</div>
+    <div class="kpi-value" style="color: #15803D;">{{ stats.available_pcs }} <span style="font-size:15px;color:#6C82A0;">/ {{ stats.total_pcs }}</span></div>
+    <div class="kpi-meta">{{ stats.occupied_pcs }} occupied · {{ stats.maintenance_pcs }} maintenance</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Active Bookings</div>
+    <div class="kpi-value" style="color: #1F6FEB;">{{ stats.active_bookings }}</div>
+    <div class="kpi-meta">{{ stats.completed_bookings }} completed sessions</div>
+  </div>
+  <div class="kpi-card accent">
+    <div class="kpi-label">Total Revenue</div>
+    <div class="kpi-value">${{ "%.2f"|format(stats.total_revenue) }}</div>
+    <div class="kpi-meta">Active &amp; completed reservations</div>
+  </div>
+</div>
+
+<div class="two-col-grid">
+  <!-- Club Utilization Table -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Club Capacity &amp; Revenue</h2>
+        <div class="card-subtitle">Live aggregation across clubs, pcs, and bookings</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Club</th>
+            <th>Available</th>
+            <th>Revenue</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for club in club_summary %}
+          {% set occ_pct = ((club.occupied_pcs / club.total_pcs) * 100) if club.total_pcs > 0 else 0 %}
+          <tr>
+            <td>
+              <strong>{{ club.name }}</strong>
+              <div class="text-muted">{{ club.city }}</div>
+              <div class="progress-track">
+                <div class="progress-fill" style="width: {{ occ_pct|round|int }}%;"></div>
+              </div>
+            </td>
+            <td class="mono">{{ club.available_pcs }} / {{ club.total_pcs }}</td>
+            <td class="mono" style="color: #1558C0;">${{ "%.2f"|format(club.revenue) }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Recent Bookings Table -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Recent Reservations</h2>
+        <div class="card-subtitle">Latest seat bookings recorded in flexora_db</div>
+      </div>
+      <a href="{{ url_for('bookings') }}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th>
+            <th>Customer</th>
+            <th>Club / Seat</th>
+            <th>Amount</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in recent_bookings %}
+          <tr>
+            <td class="mono">{{ b.booking_code }}</td>
+            <td>
+              <strong>{{ b.customer_name }}</strong>
+              <div class="text-muted">{{ b.start_time.strftime('%Y-%m-%d %H:%M') }} ({{ "%.1f"|format(b.duration_hours) }}h)</div>
+            </td>
+            <td>
+              {{ b.club_name }}
+              <div class="text-muted"><span class="mono">{{ b.seat_number }}</span> · {{ b.zone_type }}</div>
+            </td>
+            <td class="mono">${{ "%.2f"|format(b.total_price) }}</td>
+            <td>
+              <span class="badge badge-{{ b.status|lower }}">{{ b.status }}</span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

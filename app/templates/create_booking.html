@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}Create Booking — Flexora{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Create New Seat Booking</h1>
+    <p class="page-subtitle">Select a registered player, gaming club, workstation, and time window with live automatic price calculation.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('bookings') }}" class="btn btn-secondary">Back to Bookings</a>
+  </div>
+</div>
+
+<div class="split-booking-grid">
+  <!-- Booking Creation Form -->
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">Reservation Details</h2>
+        <div class="card-subtitle">Double-booking conflicts are automatically validated against MySQL before insert</div>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('create_booking') }}" id="bookingForm">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label for="customerSelect">Customer</label>
+          <select id="customerSelect" name="customer_id" required>
+            {% for c in customers %}
+            <option value="{{ c.customer_id }}" data-name="{{ c.full_name }}" data-tier="{{ c.membership_tier }}">
+              {{ c.full_name }} ({{ c.phone }}) — {{ c.membership_tier }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="clubSelect">Gaming Club</label>
+          <select id="clubSelect" required>
+            {% for cl in clubs %}
+            <option value="{{ cl.club_id }}" data-name="{{ cl.name }}">{{ cl.name }} ({{ cl.city }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="pcSelect">PC Workstation (Seat)</label>
+          <select id="pcSelect" name="pc_id" required>
+            {% for pc in pcs %}
+            <option value="{{ pc.pc_id }}"
+                    data-club="{{ pc.club_id }}"
+                    data-club-name="{{ pc.club_name }}"
+                    data-seat="{{ pc.seat_number }}"
+                    data-zone="{{ pc.zone_name }} ({{ pc.zone_type }})"
+                    data-specs="{{ pc.specs }}"
+                    data-rate="{{ '%.2f'|format(pc.hourly_rate) }}"
+                    data-status="{{ pc.status }}">
+              {{ pc.seat_number }} — {{ pc.zone_type }} (${{ "%.2f"|format(pc.hourly_rate) }}/hr) [{{ pc.status }}]
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="startTimeInput">Start Date &amp; Time</label>
+          <input type="datetime-local" id="startTimeInput" name="start_time" value="{{ default_start }}" required />
+        </div>
+
+        <div class="form-group">
+          <label for="durationSelect">Duration (Hours)</label>
+          <select id="durationSelect" name="duration_hours" required>
+            <option value="1">1.0 hour</option>
+            <option value="2">2.0 hours</option>
+            <option value="3" selected>3.0 hours</option>
+            <option value="4">4.0 hours</option>
+            <option value="5">5.0 hours</option>
+            <option value="6">6.0 hours</option>
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <label for="notesInput">Session Notes (Optional)</label>
+          <input type="text" id="notesInput" name="notes" placeholder="e.g. Tournament practice, headset requested, pay at desk" />
+        </div>
+
+        <div class="form-group full" style="margin-top:6px;">
+          <button type="submit" class="btn btn-primary" style="width:100%;padding:12px;">
+            Confirm Reservation &amp; Save to MySQL
+          </button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Live Price & Hardware Summary -->
+  <div class="summary-box">
+    <div class="summary-title">Live Booking Summary</div>
+    <div class="summary-row">
+      <span>Player</span>
+      <strong id="sumCustomer">—</strong>
+    </div>
+    <div class="summary-row">
+      <span>Venue</span>
+      <strong id="sumClub">—</strong>
+    </div>
+    <div class="summary-row">
+      <span>Seat &amp; Zone</span>
+      <strong id="sumSeat" class="mono">—</strong>
+    </div>
+    <div class="summary-row">
+      <span>Hardware</span>
+      <strong id="sumSpecs" style="text-align:right;max-width:210px;font-size:12px;color:#DCEAFF;">—</strong>
+    </div>
+    <div class="summary-row">
+      <span>Hourly Tariff</span>
+      <strong id="sumRate" class="mono">$0.00 / hr</strong>
+    </div>
+    <div class="summary-row">
+      <span>Session Duration</span>
+      <strong id="sumDuration" class="mono">3.0 hrs</strong>
+    </div>
+    <div class="summary-row">
+      <span>Settlement</span>
+      <strong>Pay at Club Desk</strong>
+    </div>
+
+    <div class="summary-total">
+      <div>
+        <div style="font-size:12px;color:#94ACC9;text-transform:uppercase;letter-spacing:0.6px;font-weight:700;">Estimated Total</div>
+        <div style="font-size:11px;color:#6E89AA;">Rate snapshotted at booking time</div>
+      </div>
+      <div class="summary-total-value" id="sumTotal">$0.00</div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const clubSelect = document.getElementById('clubSelect');
+const pcSelect = document.getElementById('pcSelect');
+const customerSelect = document.getElementById('customerSelect');
+const durationSelect = document.getElementById('durationSelect');
+const allPcOptions = Array.from(pcSelect.options);
+
+function filterPcsByClub() {
+  const clubId = clubSelect.value;
+  pcSelect.innerHTML = '';
+  const matching = allPcOptions.filter(opt => opt.dataset.club === clubId);
+  matching.forEach(opt => pcSelect.appendChild(opt));
+  // Prefer an Available PC by default
+  const firstAvailable = matching.find(opt => opt.dataset.status === 'Available');
+  if (firstAvailable) {
+    pcSelect.value = firstAvailable.value;
+  }
+  updateSummary();
+}
+
+function updateSummary() {
+  const custOpt = customerSelect.options[customerSelect.selectedIndex];
+  const pcOpt = pcSelect.options[pcSelect.selectedIndex];
+  const duration = parseFloat(durationSelect.value || '1');
+
+  document.getElementById('sumCustomer').textContent = custOpt ? `${custOpt.dataset.name} (${custOpt.dataset.tier})` : '—';
+
+  if (pcOpt) {
+    const rate = parseFloat(pcOpt.dataset.rate || '0');
+    const total = (rate * duration).toFixed(2);
+    document.getElementById('sumClub').textContent = pcOpt.dataset.clubName;
+    document.getElementById('sumSeat').textContent = `${pcOpt.dataset.seat} · ${pcOpt.dataset.zone}`;
+    document.getElementById('sumSpecs').textContent = pcOpt.dataset.specs;
+    document.getElementById('sumRate').textContent = `$${rate.toFixed(2)} / hr`;
+    document.getElementById('sumDuration').textContent = `${duration.toFixed(1)} hrs`;
+    document.getElementById('sumTotal').textContent = `$${total}`;
+  }
+}
+
+clubSelect.addEventListener('change', filterPcsByClub);
+pcSelect.addEventListener('change', updateSummary);
+customerSelect.addEventListener('change', updateSummary);
+durationSelect.addEventListener('change', updateSummary);
+
+filterPcsByClub();
+</script>
+{% endblock %}

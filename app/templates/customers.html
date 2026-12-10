@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Customers — Flexora{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Registered Customers</h1>
+    <p class="page-subtitle">Manage player accounts, phone identities, membership tiers, and lifetime reservation activity.</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-primary" onclick="document.getElementById('addCustomerModal').showModal()">+ Add Customer</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="filter-bar">
+    <div class="filter-pills">
+      <a href="{{ url_for('customers', q=search) }}" class="pill {% if not tier %}active{% endif %}">All Tiers</a>
+      <a href="{{ url_for('customers', tier='VIP', q=search) }}" class="pill {% if tier == 'VIP' %}active{% endif %}">VIP</a>
+      <a href="{{ url_for('customers', tier='Gold', q=search) }}" class="pill {% if tier == 'Gold' %}active{% endif %}">Gold</a>
+      <a href="{{ url_for('customers', tier='Silver', q=search) }}" class="pill {% if tier == 'Silver' %}active{% endif %}">Silver</a>
+      <a href="{{ url_for('customers', tier='Regular', q=search) }}" class="pill {% if tier == 'Regular' %}active{% endif %}">Regular</a>
+    </div>
+    <form method="get" action="{{ url_for('customers') }}" class="search-form">
+      {% if tier %}<input type="hidden" name="tier" value="{{ tier }}" />{% endif %}
+      <input type="text" name="q" value="{{ search }}" placeholder="Search name, phone, email..." />
+      <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Full Name</th>
+          <th>Contact</th>
+          <th>Membership</th>
+          <th>Bookings</th>
+          <th>Total Spent</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in customers %}
+        <tr>
+          <td class="mono">#{{ c.customer_id }}</td>
+          <td><strong>{{ c.full_name }}</strong></td>
+          <td>
+            <div class="mono" style="font-size:12px;">{{ c.phone }}</div>
+            <div class="text-muted">{{ c.email or 'No email provided' }}</div>
+          </td>
+          <td><span class="badge badge-{{ c.membership_tier|lower }}">{{ c.membership_tier }}</span></td>
+          <td class="mono">{{ c.total_bookings }}</td>
+          <td class="mono" style="color:#1558C0;">${{ "%.2f"|format(c.total_spent) }}</td>
+          <td>
+            <div class="action-row">
+              <button type="button" class="btn btn-secondary btn-sm"
+                      onclick="openEditCustomerModal({{ c.customer_id }}, '{{ c.full_name|e }}', '{{ c.phone|e }}', '{{ (c.email or '')|e }}', '{{ c.membership_tier }}')">
+                Edit
+              </button>
+              <form method="post" action="{{ url_for('delete_customer', customer_id=c.customer_id) }}" onsubmit="return confirm('Delete customer {{ c.full_name }}?');">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align:center;color:#6C82A0;padding:24px;">No customers found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Add Customer -->
+<dialog id="addCustomerModal" class="modal">
+  <div class="modal-header">
+    <h3 class="card-title">Register New Customer</h3>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="this.closest('dialog').close()">Close</button>
+  </div>
+  <form method="post" action="{{ url_for('create_customer') }}">
+    <div class="modal-body form-grid">
+      <div class="form-group full">
+        <label>Full Name</label>
+        <input type="text" name="full_name" placeholder="e.g. Alex Carter" required />
+      </div>
+      <div class="form-group">
+        <label>Phone Number (E.164)</label>
+        <input type="text" name="phone" placeholder="+998901234599" required />
+      </div>
+      <div class="form-group">
+        <label>Membership Tier</label>
+        <select name="membership_tier">
+          <option value="Regular">Regular</option>
+          <option value="Silver">Silver</option>
+          <option value="Gold">Gold</option>
+          <option value="VIP">VIP</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Email Address (Optional)</label>
+        <input type="email" name="email" placeholder="alex.carter@flexora.gg" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Register Customer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Modal: Edit Customer -->
+<dialog id="editCustomerModal" class="modal">
+  <div class="modal-header">
+    <h3 class="card-title">Edit Customer Profile</h3>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="this.closest('dialog').close()">Close</button>
+  </div>
+  <form id="editCustomerForm" method="post">
+    <div class="modal-body form-grid">
+      <div class="form-group full">
+        <label>Full Name</label>
+        <input type="text" id="editCustName" name="full_name" required />
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="text" id="editCustPhone" name="phone" required />
+      </div>
+      <div class="form-group">
+        <label>Membership Tier</label>
+        <select id="editCustTier" name="membership_tier">
+          <option value="Regular">Regular</option>
+          <option value="Silver">Silver</option>
+          <option value="Gold">Gold</option>
+          <option value="VIP">VIP</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Email Address</label>
+        <input type="email" id="editCustEmail" name="email" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditCustomerModal(id, name, phone, email, tier) {
+  document.getElementById('editCustomerForm').action = '/customers/' + id + '/update';
+  document.getElementById('editCustName').value = name;
+  document.getElementById('editCustPhone').value = phone;
+  document.getElementById('editCustEmail').value = email;
+  document.getElementById('editCustTier').value = tier;
+  document.getElementById('editCustomerModal').showModal();
+}
+</script>
+{% endblock %}

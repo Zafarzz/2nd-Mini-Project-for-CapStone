@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Bookings — Flexora{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Booking Reservations</h1>
+    <p class="page-subtitle">Search reservations, filter by operational status, update lifecycle states, or remove records.</p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('new_booking') }}" class="btn btn-primary">+ Create Booking</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="filter-bar">
+    <div class="filter-pills">
+      <a href="{{ url_for('bookings', q=search) }}" class="pill {% if not status_filter %}active{% endif %}">
+        All ({{ counts.all_count or 0 }})
+      </a>
+      <a href="{{ url_for('bookings', status='Active', q=search) }}" class="pill {% if status_filter == 'Active' %}active{% endif %}">
+        Active ({{ counts.active_count or 0 }})
+      </a>
+      <a href="{{ url_for('bookings', status='Completed', q=search) }}" class="pill {% if status_filter == 'Completed' %}active{% endif %}">
+        Completed ({{ counts.completed_count or 0 }})
+      </a>
+      <a href="{{ url_for('bookings', status='Cancelled', q=search) }}" class="pill {% if status_filter == 'Cancelled' %}active{% endif %}">
+        Cancelled ({{ counts.cancelled_count or 0 }})
+      </a>
+    </div>
+
+    <form method="get" action="{{ url_for('bookings') }}" class="search-form">
+      {% if status_filter %}<input type="hidden" name="status" value="{{ status_filter }}" />{% endif %}
+      <input type="text" name="q" value="{{ search }}" placeholder="Code, customer, club, seat..." />
+      <button type="submit" class="btn btn-secondary btn-sm">Search</button>
+      {% if search or status_filter %}
+      <a href="{{ url_for('bookings') }}" class="btn btn-secondary btn-sm">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Customer</th>
+          <th>Club &amp; PC Seat</th>
+          <th>Schedule</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for b in bookings %}
+        <tr>
+          <td class="mono">{{ b.booking_code }}</td>
+          <td>
+            <strong>{{ b.customer_name }}</strong>
+            <div class="text-muted">{{ b.customer_phone }}</div>
+          </td>
+          <td>
+            <strong>{{ b.club_name }}</strong>
+            <div class="text-muted"><span class="mono">{{ b.seat_number }}</span> · {{ b.zone_type }} (${{ "%.2f"|format(b.hourly_rate_snapshot) }}/h)</div>
+          </td>
+          <td>
+            <div class="mono" style="font-size:12px;">{{ b.start_time.strftime('%Y-%m-%d %H:%M') }}</div>
+            <div class="text-muted">to {{ b.end_time.strftime('%H:%M') }} · {{ "%.1f"|format(b.duration_hours) }} hrs</div>
+          </td>
+          <td class="mono" style="color:#1558C0;">${{ "%.2f"|format(b.total_price) }}</td>
+          <td>
+            <span class="badge badge-{{ b.status|lower }}">{{ b.status }}</span>
+          </td>
+          <td>
+            <div class="action-row">
+              {% if b.status == 'Active' %}
+              <form method="post" action="{{ url_for('update_booking_status', booking_id=b.booking_id) }}">
+                <input type="hidden" name="status" value="Completed" />
+                <button type="submit" class="btn btn-success btn-sm">Complete</button>
+              </form>
+              <form method="post" action="{{ url_for('update_booking_status', booking_id=b.booking_id) }}">
+                <input type="hidden" name="status" value="Cancelled" />
+                <button type="submit" class="btn btn-warning btn-sm">Cancel</button>
+              </form>
+              {% elif b.status != 'Active' %}
+              <form method="post" action="{{ url_for('update_booking_status', booking_id=b.booking_id) }}">
+                <input type="hidden" name="status" value="Active" />
+                <button type="submit" class="btn btn-secondary btn-sm">Re-activate</button>
+              </form>
+              {% endif %}
+              <form method="post" action="{{ url_for('delete_booking', booking_id=b.booking_id) }}" onsubmit="return confirm('Permanently delete booking {{ b.booking_code }}?');">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="7" style="text-align:center;color:#6C82A0;padding:24px;">No booking records found.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

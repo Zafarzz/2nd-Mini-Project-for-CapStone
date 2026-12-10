@@ -1,0 +1,300 @@
+{% extends "base.html" %}
+{% block title %}Clubs &amp; PCs — Flexora{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Clubs &amp; PC Workstations</h1>
+    <p class="page-subtitle">Manage gaming venues, seat tariffs, hardware specifications, and real-time operational status.</p>
+  </div>
+  <div class="header-actions">
+    <button type="button" class="btn btn-secondary" onclick="document.getElementById('addClubModal').showModal()">+ Add Club</button>
+    <button type="button" class="btn btn-primary" onclick="document.getElementById('addPcModal').showModal()">+ Add PC Seat</button>
+  </div>
+</div>
+
+<!-- Club Overview Cards -->
+<div class="club-cards-grid">
+  {% for club in clubs %}
+  <div class="club-card">
+    <div class="club-card-top">
+      <div>
+        <div class="club-card-title">{{ club.name }}</div>
+        <div class="text-muted">{{ club.address }}</div>
+      </div>
+      <span class="club-card-city">{{ club.city }}</span>
+    </div>
+    <div class="text-muted">
+      Hours: <span class="mono">{{ club.opens_at }} - {{ club.closes_at }}</span> · {{ club.phone }}
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;">
+      <span class="badge badge-available">{{ club.free_count }} / {{ club.pc_count }} Available</span>
+      <div class="action-row">
+        <button type="button" class="btn btn-secondary btn-sm"
+                onclick="openEditClubModal({{ club.club_id }}, '{{ club.name|e }}', '{{ club.city|e }}', '{{ club.address|e }}', '{{ club.phone|e }}', '{{ club.opens_at }}', '{{ club.closes_at }}')">
+          Edit
+        </button>
+        <form method="post" action="{{ url_for('delete_club', club_id=club.club_id) }}" onsubmit="return confirm('Delete this club?');">
+          <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- PC Workstations Table -->
+<div class="card">
+  <div class="filter-bar">
+    <div>
+      <h2 class="card-title">PC Workstations ({{ pcs|length }})</h2>
+      <div class="card-subtitle">Update hardware specifications, hourly tariff, or availability status</div>
+    </div>
+    <form method="get" action="{{ url_for('clubs_pcs') }}" class="search-form">
+      <select name="club_id">
+        <option value="">All Clubs</option>
+        {% for c in clubs %}
+        <option value="{{ c.club_id }}" {% if selected_club == c.club_id|string %}selected{% endif %}>{{ c.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="status">
+        <option value="">All Statuses</option>
+        <option value="Available" {% if selected_status == 'Available' %}selected{% endif %}>Available</option>
+        <option value="Occupied" {% if selected_status == 'Occupied' %}selected{% endif %}>Occupied</option>
+        <option value="Maintenance" {% if selected_status == 'Maintenance' %}selected{% endif %}>Maintenance</option>
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+      {% if selected_club or selected_status %}
+      <a href="{{ url_for('clubs_pcs') }}" class="btn btn-secondary btn-sm">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Seat</th>
+          <th>Club &amp; Zone</th>
+          <th>Hardware Specifications</th>
+          <th>Tariff / Hr</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pc in pcs %}
+        <tr>
+          <td class="mono">{{ pc.seat_number }}</td>
+          <td>
+            <strong>{{ pc.club_name }}</strong>
+            <div class="text-muted">{{ pc.zone_name }} ({{ pc.zone_type }})</div>
+          </td>
+          <td>{{ pc.specs }}</td>
+          <td class="mono" style="color:#1558C0;">${{ "%.2f"|format(pc.hourly_rate) }}</td>
+          <td><span class="badge badge-{{ pc.status|lower }}">{{ pc.status }}</span></td>
+          <td>
+            <div class="action-row">
+              <button type="button" class="btn btn-secondary btn-sm"
+                      onclick="openEditPcModal({{ pc.pc_id }}, '{{ pc.seat_number|e }}', '{{ pc.specs|e }}', '{{ "%.2f"|format(pc.hourly_rate) }}', '{{ pc.status }}')">
+                Edit
+              </button>
+              <form method="post" action="{{ url_for('delete_pc', pc_id=pc.pc_id) }}" onsubmit="return confirm('Delete seat {{ pc.seat_number }}?');">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="6" style="text-align:center;color:#6C82A0;padding:24px;">No PC workstations match the selected filters.</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal: Add Club -->
+<dialog id="addClubModal" class="modal">
+  <div class="modal-header">
+    <h3 class="card-title">Add New Gaming Club</h3>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="this.closest('dialog').close()">Close</button>
+  </div>
+  <form method="post" action="{{ url_for('create_club') }}">
+    <div class="modal-body form-grid">
+      <div class="form-group full">
+        <label>Club Name</label>
+        <input type="text" name="name" placeholder="e.g. Flexora Esports Arena" required />
+      </div>
+      <div class="form-group">
+        <label>City</label>
+        <input type="text" name="city" placeholder="Tashkent" required />
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        <input type="text" name="phone" placeholder="+998901100099" required />
+      </div>
+      <div class="form-group full">
+        <label>Street Address</label>
+        <input type="text" name="address" placeholder="100 Independence Avenue" required />
+      </div>
+      <div class="form-group">
+        <label>Opens At</label>
+        <input type="time" name="opens_at" value="09:00" required />
+      </div>
+      <div class="form-group">
+        <label>Closes At</label>
+        <input type="time" name="closes_at" value="23:59" required />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Create Club</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Modal: Edit Club -->
+<dialog id="editClubModal" class="modal">
+  <div class="modal-header">
+    <h3 class="card-title">Edit Gaming Club</h3>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="this.closest('dialog').close()">Close</button>
+  </div>
+  <form id="editClubForm" method="post">
+    <div class="modal-body form-grid">
+      <div class="form-group full">
+        <label>Club Name</label>
+        <input type="text" id="editClubName" name="name" required />
+      </div>
+      <div class="form-group">
+        <label>City</label>
+        <input type="text" id="editClubCity" name="city" required />
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        <input type="text" id="editClubPhone" name="phone" required />
+      </div>
+      <div class="form-group full">
+        <label>Street Address</label>
+        <input type="text" id="editClubAddress" name="address" required />
+      </div>
+      <div class="form-group">
+        <label>Opens At</label>
+        <input type="time" id="editClubOpens" name="opens_at" required />
+      </div>
+      <div class="form-group">
+        <label>Closes At</label>
+        <input type="time" id="editClubCloses" name="closes_at" required />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save Changes</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Modal: Add PC -->
+<dialog id="addPcModal" class="modal">
+  <div class="modal-header">
+    <h3 class="card-title">Add New PC Workstation</h3>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="this.closest('dialog').close()">Close</button>
+  </div>
+  <form method="post" action="{{ url_for('create_pc') }}">
+    <div class="modal-body form-grid">
+      <div class="form-group full">
+        <label>Club &amp; Zone</label>
+        <select name="zone_id" required>
+          {% for z in zones %}
+          <option value="{{ z.zone_id }}">{{ z.club_name }} — {{ z.name }} (${{ "%.2f"|format(z.price_per_hour) }}/hr)</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Seat Number</label>
+        <input type="text" name="seat_number" placeholder="e.g. VIP-03" required />
+      </div>
+      <div class="form-group">
+        <label>Hourly Rate (USD)</label>
+        <input type="number" step="0.10" min="0.50" name="hourly_rate" value="5.00" required />
+      </div>
+      <div class="form-group full">
+        <label>Hardware Specifications</label>
+        <input type="text" name="specs" placeholder="RTX 4070 Super / i7-14700K / 32GB / 240Hz" required />
+      </div>
+      <div class="form-group full">
+        <label>Initial Status</label>
+        <select name="status">
+          <option value="Available">Available</option>
+          <option value="Maintenance">Maintenance</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Add Workstation</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Modal: Edit PC -->
+<dialog id="editPcModal" class="modal">
+  <div class="modal-header">
+    <h3 class="card-title">Update PC Workstation</h3>
+    <button type="button" class="btn btn-secondary btn-sm" onclick="this.closest('dialog').close()">Close</button>
+  </div>
+  <form id="editPcForm" method="post">
+    <div class="modal-body form-grid">
+      <div class="form-group">
+        <label>Seat Number</label>
+        <input type="text" id="editPcSeat" name="seat_number" required />
+      </div>
+      <div class="form-group">
+        <label>Hourly Rate (USD)</label>
+        <input type="number" step="0.10" min="0.50" id="editPcRate" name="hourly_rate" required />
+      </div>
+      <div class="form-group full">
+        <label>Hardware Specifications</label>
+        <input type="text" id="editPcSpecs" name="specs" required />
+      </div>
+      <div class="form-group full">
+        <label>Operational Status</label>
+        <select id="editPcStatus" name="status">
+          <option value="Available">Available</option>
+          <option value="Occupied">Occupied</option>
+          <option value="Maintenance">Maintenance</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-secondary" onclick="this.closest('dialog').close()">Cancel</button>
+      <button type="submit" class="btn btn-primary">Update PC</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function openEditClubModal(id, name, city, address, phone, opens, closes) {
+  document.getElementById('editClubForm').action = '/clubs/' + id + '/update';
+  document.getElementById('editClubName').value = name;
+  document.getElementById('editClubCity').value = city;
+  document.getElementById('editClubAddress').value = address;
+  document.getElementById('editClubPhone').value = phone;
+  document.getElementById('editClubOpens').value = opens.slice(0, 5);
+  document.getElementById('editClubCloses').value = closes.slice(0, 5);
+  document.getElementById('editClubModal').showModal();
+}
+
+function openEditPcModal(id, seat, specs, rate, status) {
+  document.getElementById('editPcForm').action = '/pcs/' + id + '/update';
+  document.getElementById('editPcSeat').value = seat;
+  document.getElementById('editPcSpecs').value = specs;
+  document.getElementById('editPcRate').value = rate;
+  document.getElementById('editPcStatus').value = status;
+  document.getElementById('editPcModal').showModal();
+}
+</script>
+{% endblock %}
