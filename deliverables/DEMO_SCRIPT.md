@@ -58,11 +58,8 @@
    *(To reset demo data cleanly before starting, run `python run.py --reset-db`.)*
 3. Open two windows side-by-side:
    - **Browser:** `http://127.0.0.1:5050` (opens automatically)
-   - **MySQL Terminal (or MySQL Workbench / phpMyAdmin):**
-     ```bash
-     mysql -u root -p flexora_db
-     ```
-     *(On XAMPP with no password, simply run `mysql -u root flexora_db`.)*
+   - **MySQL Console:** double-click `mysql_console.bat` (Windows) or run `./mysql_console.sh` (macOS/Linux)
+     - Type any SQL query directly (`SELECT ...`), press `1` (bookings) / `2` (PCs) / `5` (counts), type `watch` for live auto-refreshing changes, or type `native` to open the native `mysql` CLI directly in `flexora_db`.
 
 ### Live Demo Steps (90 Seconds)
 

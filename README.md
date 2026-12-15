@@ -25,6 +25,18 @@ What happens automatically:
 - Automatically creates the `flexora_db` database, 5 normalized tables (`schema.sql`), and realistic seed data (`seed.sql`) on first run.
 - Opens `http://127.0.0.1:5050` in your browser.
 
+### Showing Live Changes in MySQL Console (For Defense Demo)
+
+Open a second window side-by-side with the browser:
+- **Windows:** Double-click `mysql_console.bat`
+- **macOS / Linux:** Run `./mysql_console.sh` (or `python3 mysql_console.py`)
+
+Inside the console (`mysql [flexora_db]>`):
+- Run **any real SQL query** (e.g., `SELECT * FROM bookings;`, `SHOW TABLES;`) — changes made in the browser appear immediately.
+- Use **1-key demo shortcuts**: `1` (latest bookings), `2` (PC statuses), `3` (customers), `4` (clubs), `5` (row counts).
+- Type **`watch`** for a **live auto-refreshing monitor** (updates every 1.5s and logs every `INSERT` / `UPDATE` / `DELETE` as you click in the browser).
+- Type **`native`** (or run `mysql_console.bat --native`) to open the system `mysql` CLI directly in `flexora_db` (automatically finds XAMPP / MySQL Server even if not in `PATH`).
+
 ### Useful Commands
 
 ```bash
@@ -40,6 +52,7 @@ python run.py --reset-db
 ## Project Structure
 
 - `start.bat` / `start.sh` / `run.py` — One-click cross-platform local launchers (auto-setup + browser auto-open)
+- `mysql_console.bat` / `mysql_console.sh` / `mysql_console.py` — One-click MySQL console & live change monitor (`watch` mode + native `mysql` CLI auto-finder)
 - `app/` — Full-stack Python 3 + Flask + MySQL (`PyMySQL`) web application with parameterized SQL CRUD:
   - `schema.sql` — 5-table 3NF MySQL schema (`flexora_db`) adapted from `schema.dbml`
   - `seed.sql` — Realistic English seed dataset (3 clubs, 7 zones, 14 PCs, 8 customers, 10 bookings)
