@@ -703,6 +703,17 @@ def api_health():
 
 
 if __name__ == "__main__":
+    from init_db import ensure_database_initialized
+
+    try:
+        created = ensure_database_initialized()
+        if created:
+            print("Initialized database 'flexora_db' with schema.sql and seed.sql.")
+    except pymysql.Error as exc:
+        print(f"\n[MySQL Connection Error] {exc}")
+        print("Tip: Start your local MySQL / XAMPP server and run 'python run.py' (or 'start.bat') for guided setup.\n")
+        raise SystemExit(1)
+
     host = os.environ.get("FLASK_HOST", "127.0.0.1")
     port = int(os.environ.get("FLASK_PORT", "5050"))
     debug = os.environ.get("FLASK_DEBUG", "0") == "1"

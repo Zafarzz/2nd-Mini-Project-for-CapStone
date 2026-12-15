@@ -51,21 +51,18 @@
 ## Part 2: Step-by-Step Live Demonstration Walkthrough (3:05 – 4:35)
 
 ### Pre-Demo Checklist (Run 2 minutes before presenting)
-1. Start MySQL 8.0 container:
-   ```bash
-   cd sad_mini_project/app
-   docker compose up -d
-   ```
-2. Start the Flask application:
-   ```bash
-   python3 app.py
-   ```
+1. Make sure local MySQL is running (e.g., **XAMPP Control Panel → Start MySQL** or Windows MySQL service).
+2. Launch Flexora with one click:
+   - **Windows:** Double-click `start.bat`
+   - **macOS / Linux:** Run `./start.sh` or `python3 run.py`
+   *(To reset demo data cleanly before starting, run `python run.py --reset-db`.)*
 3. Open two windows side-by-side:
-   - **Browser:** `http://127.0.0.1:5050`
-   - **Terminal:** ready to run MySQL verification queries via Docker:
+   - **Browser:** `http://127.0.0.1:5050` (opens automatically)
+   - **MySQL Terminal (or MySQL Workbench / phpMyAdmin):**
      ```bash
-     docker exec -it flexora_mysql mysql -uflexora_user -pflexora_pass flexora_db
+     mysql -u root -p flexora_db
      ```
+     *(On XAMPP with no password, simply run `mysql -u root flexora_db`.)*
 
 ### Live Demo Steps (90 Seconds)
 

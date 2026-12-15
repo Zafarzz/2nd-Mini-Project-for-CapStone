@@ -10,14 +10,41 @@
 
 ---
 
+## Quick Start (No Docker Required)
+
+**Prerequisites:** Python 3.10+ and a running local MySQL server (e.g., **XAMPP**, **MySQL Server**, **MySQL Workbench**, or **MariaDB**).
+
+1. **Start your local MySQL server** (for example, click **Start** next to MySQL in XAMPP Control Panel).
+2. **Launch Flexora (one click):**
+   - **Windows:** Double-click `start.bat`
+   - **macOS / Linux:** Run `./start.sh` (or `python3 run.py`)
+
+What happens automatically:
+- Creates a virtual environment and installs Python dependencies (`app/requirements.txt`).
+- Connects to local MySQL (`127.0.0.1:3306`, user `root`, empty password by default). If your MySQL uses a password or different port, the launcher prompts for it once and saves it to `app/.env`.
+- Automatically creates the `flexora_db` database, 5 normalized tables (`schema.sql`), and realistic seed data (`seed.sql`) on first run.
+- Opens `http://127.0.0.1:5050` in your browser.
+
+### Useful Commands
+
+```bash
+# Run automated end-to-end CRUD tests against live MySQL
+python run.py --test
+
+# Reset flexora_db back to clean demo seed data before presenting
+python run.py --reset-db
+```
+
+---
+
 ## Project Structure
 
-- `app/` — Full-stack Python 3 + Flask + MySQL 8.0 (`PyMySQL`) web application with parameterized SQL CRUD:
+- `start.bat` / `start.sh` / `run.py` — One-click cross-platform local launchers (auto-setup + browser auto-open)
+- `app/` — Full-stack Python 3 + Flask + MySQL (`PyMySQL`) web application with parameterized SQL CRUD:
   - `schema.sql` — 5-table 3NF MySQL schema (`flexora_db`) adapted from `schema.dbml`
   - `seed.sql` — Realistic English seed dataset (3 clubs, 7 zones, 14 PCs, 8 customers, 10 bookings)
-  - `db.py` & `.env.example` — MySQL connection helper and environment configuration
-  - `docker-compose.yml` — One-command MySQL 8.0 container setup
-  - `init_db.py` — Database initialization / reset script
+  - `db.py` & `.env.example` — Local MySQL connection helper and environment configuration
+  - `init_db.py` — Database auto-initialization / reset script
   - `app.py` — Flask web application (Dashboard, Clubs & PCs, Customers, Bookings CRUD)
   - `test_crud.py` — Automated end-to-end CRUD test suite against live MySQL
 - `screenshots/` — Real application screenshots and generated Entity-Relationship Diagram (`erd.png`)
@@ -26,26 +53,3 @@
   - `Flexora_Report.docx` — Academic final report (MS Word, 5–6 pages, 12 pt Calibri)
   - `DEMO_SCRIPT.md` — 5-minute defense script and live MySQL walkthrough
 - `scripts/` — Reproducible generators for the ERD, screenshots, PowerPoint slides, and Word report
-
----
-
-## Quick Start (4 Steps)
-
-1. **Start MySQL 8.0 (Docker):**
-   ```bash
-   cd sad_mini_project/app
-   docker compose up -d
-   ```
-2. **Install Python dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
-3. **Run automated CRUD tests against live MySQL:**
-   ```bash
-   python3 test_crud.py
-   ```
-4. **Launch the Flexora web application:**
-   ```bash
-   python3 app.py
-   ```
-   Then open `http://127.0.0.1:5050` in your browser.
